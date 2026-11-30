@@ -63,9 +63,16 @@ async function app({ count = 4, zoomed = false } = {}) {
       notify: ({ body }) => notices.push(body),
       panes: () => items,
       props: () => viewProps,
-      run(command, args) {
-        assert.equal(command, "pane.focus");
-        current = args.pane;
+      run(command, { pane }) {
+        assert.ok(["pane.focus", "pane.zoom"].includes(command));
+        const target = items.find((item) => item.pane === pane);
+        if (command === "pane.zoom") {
+          const zoomed = !target.zoomed;
+          for (const item of items.filter((item) => item.tab === target.tab)) {
+            item.zoomed = item === target && zoomed;
+          }
+        }
+        current = pane;
       },
       setShared: (key, value) => store.set(key, structuredClone(value)),
       shared: (key) => store.get(key),
@@ -103,6 +110,7 @@ async function app({ count = 4, zoomed = false } = {}) {
       panel.render().on_key_down({ key, keystroke: key, modifiers: {} }, cx);
     },
     current: () => current,
+    zoomedPane: () => items.find((item) => item.tab === "current" && item.zoomed)?.pane,
     isOpen: () => open,
     notices,
   };
@@ -117,6 +125,7 @@ test("shows pane hints in the current tab and jumps directly to the selected pan
   window.key("f");
   assert.equal(window.isOpen(), false);
   assert.equal(window.current(), "p3");
+  assert.equal(window.zoomedPane(), undefined);
   assert.equal(window.hint("p3"), undefined);
 });
 
@@ -129,12 +138,26 @@ test("Escape removes hints without changing the focused pane", async () => {
   assert.equal(window.hint("p0"), undefined);
 });
 
-test("a zoomed tab shows how to jump without leaving the picker open", async () => {
+test("panes are unzoomed during selection and the selected pane is zoomed afterward", async () => {
   const window = await app({ zoomed: true });
   window.open();
+  assert.equal(window.zoomedPane(), undefined);
+  assert.equal(window.hint("p3"), "f");
+  window.key("f");
   assert.equal(window.isOpen(), false);
+  assert.equal(window.current(), "p3");
+  assert.equal(window.zoomedPane(), "p3");
+  assert.equal(window.hint("p3"), undefined);
+});
+
+test("Escape restores the original zoomed pane", async () => {
+  const window = await app({ zoomed: true });
+  window.open();
+  window.key("escape");
+  assert.equal(window.isOpen(), false);
+  assert.equal(window.current(), "p0");
+  assert.equal(window.zoomedPane(), "p0");
   assert.equal(window.hint("p0"), undefined);
-  assert.deepEqual(window.notices, ["Unzoom to jump between panes"]);
 });
 
 test("a single pane shows a notice without opening the picker", async () => {

@@ -52,15 +52,14 @@ export default class PaneJump extends View {
 
     this.tab = focused()?.tab;
     const items = panes().filter((pane) => pane.tab === this.tab);
-    const zoomed = items.some((pane) => pane.zoomed);
-    if (items.length < 2 || zoomed) {
+    if (items.length < 2) {
       closeOverlay(this.overlay);
-      notify({
-        title: "Pane jump",
-        body: items.length < 2 ? "No other panes in this tab" : "Unzoom to jump between panes",
-      });
+      notify({ title: "Pane jump", body: "No other panes in this tab" });
       return;
     }
+
+    this.zoomedPane = items.find((pane) => pane.zoomed)?.pane;
+    if (this.zoomedPane) run("pane.zoom", { pane: this.zoomedPane });
 
     this.handle = cx.focus_handle();
     this.handle.focus();
@@ -70,6 +69,7 @@ export default class PaneJump extends View {
 
   close() {
     if (this.overlay && shared(JUMP_KEY)?.overlay === this.overlay) setShared(JUMP_KEY, null);
+    if (this.zoomedPane) run("pane.zoom", { pane: this.zoomedPane });
   }
 
   keyDown(event, cx) {
@@ -94,10 +94,11 @@ export default class PaneJump extends View {
     if (!match) return;
     const [pane, hint] = match;
     if (hint === prefix) {
+      const canJump = focused()?.tab === this.tab && panes().some((item) => item.pane === pane);
+      const command = this.zoomedPane ? "pane.zoom" : "pane.focus";
+      if (canJump) this.zoomedPane = undefined;
       closeOverlay(this.overlay);
-      if (focused()?.tab === this.tab && panes().some((item) => item.pane === pane)) {
-        run("pane.focus", { pane });
-      }
+      if (canJump) run(command, { pane });
     } else {
       this.jump.prefix = prefix;
       setShared(JUMP_KEY, this.jump);
