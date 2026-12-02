@@ -24,5 +24,6 @@ trailing = ["notifications", "volume", "wifi", "battery-details", "control-cente
 maxWidth = 160.0
 
 [profiles.default.workspaceBar]
-fullWidth = true
-position = "overlappingMenuBar"
+fullWidth = false
+position = "right"
+windowLevel = "popup"
