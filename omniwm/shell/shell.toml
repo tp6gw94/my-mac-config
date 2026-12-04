@@ -15,8 +15,8 @@ date = false
 
 [profiles.default]
 center = ["active-window"]
-leading = ["apple-menu", "omniwm", "app-menu", "workspaces", "scratchpads", "media"]
-trailing = ["notifications", "volume", "wifi", "battery-details", "control-center", "system-stats", "clock"]
+leading = ["omniwm", "app-menu", "workspaces", "scratchpads", "media"]
+trailing = ["volume", "wifi", "battery-details", "control-center", "system-stats"]
 
 [profiles.default.widgets]
 
