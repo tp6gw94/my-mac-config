@@ -1,3 +1,5 @@
+[[ -n $XDG_CONFIG_HOME ]] || source "$HOME/.zshenv"
+
 local_env_file="$XDG_CONFIG_HOME/zsh/.zsh_secrets"
 if [[ -f "$local_env_file" ]]; then
     set -a
